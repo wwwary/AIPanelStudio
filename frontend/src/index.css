@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   全局基调
+   ============================================================ */
+
+@layer base {
+  * {
+    /* 隐藏默认滚动条，统一由 .scroll-thin 控制 */
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ============================================================
+   极简滚动条组件 — 仅在 .scroll-thin 容器内显示
+   ============================================================ */
+
+@layer components {
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(63 63 70 / 0.5) transparent;
+  }
+
+  .scroll-thin::-webkit-scrollbar {
+    display: block;
+    width: 4px;
+  }
+
+  .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: rgb(63 63 70 / 0.5);
+    border-radius: 9999px;
+  }
+
+  .scroll-thin::-webkit-scrollbar-thumb:hover {
+    background: rgb(113 113 122 / 0.6);
+  }
+}
+
+/* ============================================================
+   全局微动效
+   ============================================================ */
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
