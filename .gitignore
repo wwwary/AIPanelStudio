@@ -57,3 +57,4 @@ node_modules/
 dist/
 dist-ssr
 *.local.obsidian/
+.obsidian/
