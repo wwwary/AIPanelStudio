@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   MessageSquare,
   Users,
@@ -46,7 +46,8 @@ export default function App() {
     experts: mockExperts,
     isStreaming,
     startSimulation,
-  } = useMockDiscussion();
+    reset: resetMock,
+  } = useMockDiscussion(studioData?.room.topic);
 
   // 展示的专家：非辩论时显示 AI 生成的真实角色，辩论中显示 mock 动画角色
   const displayExperts: Expert[] = useMemo(() => {
@@ -62,8 +63,17 @@ export default function App() {
         status: c.status,
       }));
     }
-    return mockExperts;
+    return [];
   }, [isStreaming, mockExperts, studioData]);
+
+  // ---- 进入 studio 时清空上一轮的 mock 残留 ----
+  const prevPhaseRef = useRef<AppPhase>(phase);
+  useEffect(() => {
+    if (prevPhaseRef.current !== "studio" && phase === "studio") {
+      resetMock();
+    }
+    prevPhaseRef.current = phase;
+  }, [phase, resetMock]);
 
   // ============================================================
   // Phase 1: 话题设置

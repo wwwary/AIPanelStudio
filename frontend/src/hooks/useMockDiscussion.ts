@@ -145,7 +145,8 @@ const CHARS_PER_TICK = 1; // 每次追加 1 个字
 const TICK_MS = 50; // 每 50ms 一次
 const THOUGHT_DURATION_MS = 3000; // 公开思考持续 3 秒
 
-export function useMockDiscussion() {
+export function useMockDiscussion(topic?: string) {
+  const discussionTopic = topic || "人工智能是否应该拥有法律人格？";
   const [messages, setMessages] = useState<Message[]>([]);
   const [experts, setExperts] = useState<Expert[]>([HOST, ...EXPERT_POOL]);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -279,21 +280,32 @@ export function useMockDiscussion() {
     stepRef.current = 0;
     setIsStreaming(true);
 
+    // 根据外部传入的 topic 动态生成主持人开场词
+    const topicAwareScript: ScriptLine[] = SCRIPT.map((line, i) => {
+      if (i === 0 && line.speakerId === HOST.id) {
+        return {
+          ...line,
+          fullText: `大家好，欢迎来到「AI 圆桌会」。我是主持人张正。\n\n今天我们聚焦一个极具争议的话题：**${discussionTopic}**\n\n参与本次辩论的有三位资深专家，他们将围绕这一议题展开深入交锋。现在，请允许我介绍今天的嘉宾——`,
+        };
+      }
+      return line;
+    });
+
     // 逐行执行（递归 + Promise 链）
     const runNext = (index: number) => {
-      if (cancelledRef.current || index >= SCRIPT.length) {
+      if (cancelledRef.current || index >= topicAwareScript.length) {
         setIsStreaming(false);
         return;
       }
 
       stepRef.current = index;
-      runLine(SCRIPT[index], () => runNext(index + 1));
+      runLine(topicAwareScript[index], () => runNext(index + 1));
     };
 
     // 微延迟启动
     const t = setTimeout(() => runNext(0), 600);
     timersRef.current.push(t);
-  }, [clearAllTimers, runLine]);
+  }, [clearAllTimers, runLine, discussionTopic]);
 
   /* ---- 卸载时清理 ---- */
   useEffect(() => {

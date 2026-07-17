@@ -204,10 +204,14 @@ export default function TranscriptPanel({ messages, className = "" }: Transcript
     }
   }, [messages, autoScroll]);
 
-  /* ---- 自动滚底 ---- */
+  /* ---- 自动滚底：直接设置 scrollTop，避免 smooth scrollIntoView 与流式内容竞争造成抖动 ---- */
   useEffect(() => {
-    if (autoScroll && bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: "smooth" });
+    if (autoScroll && containerRef.current) {
+      const el = containerRef.current;
+      // 使用 requestAnimationFrame 确保在浏览器绘制前完成，避免布局抖动
+      requestAnimationFrame(() => {
+        el.scrollTop = el.scrollHeight;
+      });
     }
   }, [messages, autoScroll]);
 
@@ -233,12 +237,13 @@ export default function TranscriptPanel({ messages, className = "" }: Transcript
   }, []);
 
   return (
-    <div className={`relative flex flex-col h-full min-h-0 ${className}`}>
+    <div className={`relative flex flex-col min-h-0 ${className}`}>
       {/* 消息列表 — 独立滚动 */}
       <div
         ref={containerRef}
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto scroll-thin py-4 space-y-4"
+        style={{ overflowAnchor: "none" }}
       >
         {messages.length === 0 && <EmptyState />}
         {messages.map((msg) => (
@@ -270,7 +275,7 @@ export default function TranscriptPanel({ messages, className = "" }: Transcript
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center h-full min-h-[300px] text-zinc-600 space-y-3 select-none animate-fade-in">
+    <div className="flex flex-col items-center justify-center min-h-[300px] text-zinc-600 space-y-3 select-none animate-fade-in">
       <Mic size={40} className="text-zinc-700" strokeWidth={1} />
       <p className="text-sm">辩论尚未开始</p>
       <p className="text-xs text-zinc-700">主持人开场后将在此展示发言</p>
