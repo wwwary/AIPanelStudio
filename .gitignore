@@ -45,3 +45,9 @@ htmlcov/
 
 # Type checking
 .mypy_cache/
+
+node_modules/
+.DS_Store
+dist/
+dist-ssr
+*.local
