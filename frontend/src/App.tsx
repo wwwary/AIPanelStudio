@@ -8,7 +8,7 @@ import {
   Eye,
   Hash,
 } from "lucide-react";
-import TranscriptPanel, { type Message } from "./components/TranscriptPanel";
+import TranscriptPanel from "./components/TranscriptPanel";
 import ExpertCard from "./components/ExpertCard";
 import RoomSetup from "./components/RoomSetup";
 import CharacterReview from "./components/CharacterReview";
@@ -114,7 +114,7 @@ export default function App() {
     studioData?.characters.filter((c) => c.roleType === "expert").length ?? 0;
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-zinc-950 text-zinc-100 flex flex-col">
+    <div className="h-screen overflow-hidden bg-zinc-950 text-zinc-100 flex flex-col">
       {/* ================================================================
           HEADER — 全局顶部栏
           ================================================================ */}
@@ -167,7 +167,7 @@ export default function App() {
           ================================================================ */}
       <div className="hidden md:flex flex-1 flex-row overflow-hidden w-full">
         {/* ---- 左栏：房间信息 ---- */}
-        <aside className="w-64 flex-shrink-0 bg-zinc-900 border-r border-zinc-800 flex flex-col">
+        <aside className="w-[280px] flex-shrink-0 bg-zinc-900 border-r border-zinc-800 flex flex-col">
           <div className="flex-shrink-0 px-4 py-3.5 border-b border-zinc-800/50">
             <span className="text-xs font-medium uppercase tracking-widest text-zinc-500">
               讨论室

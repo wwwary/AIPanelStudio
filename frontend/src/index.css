@@ -3,27 +3,28 @@
 @tailwind utilities;
 
 /* ============================================================
-   全局基调
+   全局基调 — 默认隐藏浏览器原生滚动条
+   使用 html 而非 *，避免意外覆盖第三方组件
    ============================================================ */
 
 @layer base {
-  * {
-    /* 隐藏默认滚动条，统一由 .scroll-thin 控制 */
+  html {
     scrollbar-width: none;
   }
-  *::-webkit-scrollbar {
+  html::-webkit-scrollbar {
     display: none;
   }
 }
 
 /* ============================================================
    极简滚动条组件 — 仅在 .scroll-thin 容器内显示
+   4px 宽，半透明，悬停加深
    ============================================================ */
 
 @layer components {
   .scroll-thin {
     scrollbar-width: thin;
-    scrollbar-color: rgb(63 63 70 / 0.5) transparent;
+    scrollbar-color: rgb(63 63 70 / 0.45) transparent;
   }
 
   .scroll-thin::-webkit-scrollbar {
@@ -36,12 +37,16 @@
   }
 
   .scroll-thin::-webkit-scrollbar-thumb {
-    background: rgb(63 63 70 / 0.5);
+    background: rgb(63 63 70 / 0.45);
     border-radius: 9999px;
   }
 
   .scroll-thin::-webkit-scrollbar-thumb:hover {
-    background: rgb(113 113 122 / 0.6);
+    background: rgb(113 113 122 / 0.55);
+  }
+
+  .scroll-thin::-webkit-scrollbar-corner {
+    background: transparent;
   }
 }
 
@@ -50,17 +55,14 @@
    ============================================================ */
 
 @layer utilities {
+  /* ---- 通用淡入 ---- */
   .animate-fade-in {
     animation: fadeIn 0.3s ease-out;
   }
 
   @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+    from { opacity: 0; }
+    to   { opacity: 1; }
   }
 
   /* ---- ExpertCard 专用 ---- */
@@ -70,12 +72,8 @@
   }
 
   @keyframes fadeInUp {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
   }
 
   .animate-sound-bar {
@@ -83,12 +81,8 @@
   }
 
   @keyframes soundBar {
-    from {
-      transform: scaleY(0.3);
-    }
-    to {
-      transform: scaleY(1);
-    }
+    from { transform: scaleY(0.3); }
+    to   { transform: scaleY(1); }
   }
 
   .animate-glow-pulse {
@@ -96,13 +90,8 @@
   }
 
   @keyframes glowPulse {
-    0%,
-    100% {
-      box-shadow: 0 0 8px rgb(239 68 68 / 0.1), 0 0 24px rgb(239 68 68 / 0.04);
-    }
-    50% {
-      box-shadow: 0 0 16px rgb(239 68 68 / 0.25), 0 0 48px rgb(239 68 68 / 0.08);
-    }
+    0%, 100% { box-shadow: 0 0 8px rgb(239 68 68 / 0.10), 0 0 24px rgb(239 68 68 / 0.04); }
+    50%      { box-shadow: 0 0 16px rgb(239 68 68 / 0.25), 0 0 48px rgb(239 68 68 / 0.08); }
   }
 
   .animate-blink {
@@ -110,13 +99,8 @@
   }
 
   @keyframes blink {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0;
-    }
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0; }
   }
 
   /* ---- TranscriptPanel 专用 ---- */
@@ -126,28 +110,13 @@
   }
 
   @keyframes shake {
-    0%,
-    100% {
-      transform: translateX(0);
-    }
-    15% {
-      transform: translateX(-2px);
-    }
-    30% {
-      transform: translateX(2px);
-    }
-    45% {
-      transform: translateX(-1.5px);
-    }
-    60% {
-      transform: translateX(1.5px);
-    }
-    75% {
-      transform: translateX(-0.5px);
-    }
-    90% {
-      transform: translateX(0.5px);
-    }
+    0%, 100% { transform: translateX(0); }
+    15%      { transform: translateX(-2px); }
+    30%      { transform: translateX(2px); }
+    45%      { transform: translateX(-1.5px); }
+    60%      { transform: translateX(1.5px); }
+    75%      { transform: translateX(-0.5px); }
+    90%      { transform: translateX(0.5px); }
   }
 
   .animate-msg-in {
@@ -155,11 +124,7 @@
   }
 
   @keyframes msgIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
   }
 }
