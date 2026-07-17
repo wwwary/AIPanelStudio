@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   MessageSquare,
   Users,
@@ -12,28 +12,102 @@ import {
 } from "lucide-react";
 import TranscriptPanel, { type Message } from "./components/TranscriptPanel";
 import ExpertCard from "./components/ExpertCard";
+import RoomSetup from "./components/RoomSetup";
+import CharacterReview from "./components/CharacterReview";
 import { useMockDiscussion, type Expert } from "./hooks/useMockDiscussion";
+import type { Character, Room } from "./services/api";
 
 /* ============================================================
    类型定义
    ============================================================ */
 
+type AppPhase = "setup" | "review" | "studio";
 type MobileTab = "live" | "rooms" | "experts";
 
+interface StudioData {
+  room: Room;
+  characters: Character[];
+}
+
 /* ============================================================
-   主组件
+   主组件 — 三阶段：话题设置 → 角色审核 → 演播厅
    ============================================================ */
 
 export default function App() {
+  const [phase, setPhase] = useState<AppPhase>("setup");
+  const [studioData, setStudioData] = useState<StudioData | null>(null);
+
+  // ---- 演播厅状态 ----
   const [mobileTab, setMobileTab] = useState<MobileTab>("live");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const { messages, experts, isStreaming, startSimulation } =
-    useMockDiscussion();
+  const {
+    messages,
+    experts: mockExperts,
+    isStreaming,
+    startSimulation,
+  } = useMockDiscussion();
 
+  // 展示的专家：非辩论时显示 AI 生成的真实角色，辩论中显示 mock 动画角色
+  const displayExperts: Expert[] = useMemo(() => {
+    if (isStreaming) return mockExperts;
+    if (studioData && studioData.characters.length > 0) {
+      return studioData.characters.map((c) => ({
+        id: c.id,
+        name: c.name,
+        title: c.title,
+        stance: c.stance,
+        colorCode: c.colorCode,
+        roleType: c.roleType,
+        status: c.status,
+      }));
+    }
+    return mockExperts;
+  }, [isStreaming, mockExperts, studioData]);
+
+  // ============================================================
+  // Phase 1: 话题设置
+  // ============================================================
+  if (phase === "setup") {
+    return (
+      <RoomSetup
+        onGenerated={(room, characters) => {
+          setStudioData({ room, characters });
+          setPhase("review");
+        }}
+      />
+    );
+  }
+
+  // ============================================================
+  // Phase 2: 角色审核
+  // ============================================================
+  if (phase === "review" && studioData) {
+    return (
+      <CharacterReview
+        room={studioData.room}
+        characters={studioData.characters}
+        onConfirm={() => setPhase("studio")}
+        onRegenerate={(newChars) =>
+          setStudioData((prev) =>
+            prev ? { ...prev, characters: newChars } : null,
+          )
+        }
+        onBack={() => setPhase("setup")}
+      />
+    );
+  }
+
+  // ============================================================
+  // Phase 3: 演播厅（三栏布局）
+  // ============================================================
   return (
     <div className="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
-      <Header isStreaming={isStreaming} onStart={startSimulation} />
+      <Header
+        isStreaming={isStreaming}
+        onStart={startSimulation}
+        topic={studioData?.room.topic}
+      />
 
       <main className="flex-1 flex min-h-0">
         {/* ---- 左栏 ---- */}
@@ -44,7 +118,13 @@ export default function App() {
             ${sidebarCollapsed ? "w-0 overflow-hidden border-r-0" : "w-[280px]"}
           `}
         >
-          <LeftPanel isStreaming={isStreaming} onStart={startSimulation} messagesCount={messages.length} />
+          <LeftPanel
+            isStreaming={isStreaming}
+            onStart={startSimulation}
+            messagesCount={messages.length}
+            topic={studioData?.room.topic}
+            expertCount={studioData?.characters.filter((c) => c.roleType === "expert").length ?? 3}
+          />
         </aside>
 
         {/* ---- 中栏 ---- */}
@@ -59,7 +139,7 @@ export default function App() {
 
         {/* ---- 右栏 ---- */}
         <aside className="hidden md:flex w-[320px] flex-col border-l border-zinc-800/60">
-          <RightPanel experts={experts} />
+          <RightPanel experts={displayExperts} />
         </aside>
 
         {/* ---- 移动端 ---- */}
@@ -69,9 +149,15 @@ export default function App() {
               <CenterPanelMobile messages={messages} isStreaming={isStreaming} />
             )}
             {mobileTab === "rooms" && (
-              <LeftPanel isStreaming={isStreaming} onStart={startSimulation} messagesCount={messages.length} />
+              <LeftPanel
+                isStreaming={isStreaming}
+                onStart={startSimulation}
+                messagesCount={messages.length}
+                topic={studioData?.room.topic}
+                expertCount={studioData?.characters.filter((c) => c.roleType === "expert").length ?? 3}
+              />
             )}
-            {mobileTab === "experts" && <RightPanel experts={experts} />}
+            {mobileTab === "experts" && <RightPanel experts={displayExperts} />}
           </div>
           <MobileTabBar active={mobileTab} onChange={setMobileTab} />
         </div>
@@ -87,9 +173,11 @@ export default function App() {
 function Header({
   isStreaming,
   onStart,
+  topic,
 }: {
   isStreaming: boolean;
   onStart: () => void;
+  topic?: string;
 }) {
   return (
     <header className="flex-shrink-0 h-14 border-b border-zinc-800/60 bg-zinc-950/80 backdrop-blur-md flex items-center justify-between px-5 select-none">
@@ -117,6 +205,11 @@ function Header({
 
       {/* 右侧快捷操作 */}
       <div className="flex items-center gap-2">
+        {topic && (
+          <span className="hidden lg:block text-[11px] text-zinc-600 max-w-[240px] truncate">
+            {topic}
+          </span>
+        )}
         <button className="p-2 rounded-lg hover:bg-zinc-800/70 transition-colors text-zinc-400 hover:text-zinc-200">
           <Eye size={17} />
         </button>
@@ -143,11 +236,18 @@ function LeftPanel({
   isStreaming,
   onStart,
   messagesCount,
+  topic,
+  expertCount,
 }: {
   isStreaming: boolean;
   onStart: () => void;
   messagesCount: number;
+  topic?: string;
+  expertCount?: number;
 }) {
+  const displayTopic = topic || "AI 是否应该拥有法律人格？";
+  const displayCount = expertCount ?? 3;
+
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* 标题 */}
@@ -174,7 +274,7 @@ function LeftPanel({
           >
             <div className="flex items-start justify-between mb-2">
               <h3 className="text-[13px] font-medium text-zinc-200 leading-snug">
-                AI 是否应该拥有法律人格？
+                {displayTopic}
               </h3>
               <span
                 className={`text-[10px] px-1.5 py-0.5 rounded font-medium flex-shrink-0 ml-2 ${
@@ -188,7 +288,7 @@ function LeftPanel({
             </div>
             <div className="flex items-center gap-3 text-[11px] text-zinc-500">
               <span className="flex items-center gap-1">
-                <Users size={11} />3 专家
+                <Users size={11} />{displayCount} 专家
               </span>
               <span className="flex items-center gap-1">
                 <MessageSquare size={11} />

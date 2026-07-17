@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 from typing import List, Sequence
 
-from sqlalchemy import select
+from sqlalchemy import select, delete as sa_delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Room, Character, Transcript
@@ -175,6 +175,23 @@ async def update_character_status(
 
     logger.debug("Character %s status → %s", character_id, status)
     return char
+
+
+async def delete_characters_by_room(
+    session: AsyncSession,
+    *,
+    room_id: str,
+) -> int:
+    """删除房间下所有角色（用于重新生成阵容）。
+
+    Returns:
+        被删除的记录数
+    """
+    stmt = sa_delete(Character).where(Character.room_id == room_id)
+    result = await session.execute(stmt)
+    await session.commit()
+    logger.info("Deleted %d characters for room=%s", result.rowcount, room_id)
+    return result.rowcount
 
 
 # ============================================================

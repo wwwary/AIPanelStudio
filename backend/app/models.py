@@ -1,11 +1,10 @@
 """数据模型 (SQLModel) — Room / Character / Transcript"""
 
-from __future__ import annotations
-
 from datetime import datetime, timezone
-from typing import Optional, List
+from typing import Optional
 
 from sqlmodel import SQLModel, Field, Relationship
+from sqlalchemy.orm import Mapped
 
 
 def _utcnow() -> datetime:
@@ -26,11 +25,11 @@ class Room(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utcnow)
 
     # 关联
-    characters: List["Character"] = Relationship(
+    characters: Mapped[list["Character"]] = Relationship(
         back_populates="room",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
-    transcripts: List["Transcript"] = Relationship(
+    transcripts: Mapped[list["Transcript"]] = Relationship(
         back_populates="room",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
@@ -53,8 +52,8 @@ class Character(SQLModel, table=True):
     status: str = Field(default="idle", nullable=False)  # "idle" | "preparing" | "speaking"
 
     # 关联
-    room: Room = Relationship(back_populates="characters")
-    transcripts: List["Transcript"] = Relationship(
+    room: Mapped["Room"] = Relationship(back_populates="characters")
+    transcripts: Mapped[list["Transcript"]] = Relationship(
         back_populates="speaker",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"},
     )
@@ -76,5 +75,5 @@ class Transcript(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utcnow)
 
     # 关联
-    room: Room = Relationship(back_populates="transcripts")
-    speaker: Character = Relationship(back_populates="transcripts")
+    room: Mapped["Room"] = Relationship(back_populates="transcripts")
+    speaker: Mapped["Character"] = Relationship(back_populates="transcripts")

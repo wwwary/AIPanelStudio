@@ -83,20 +83,18 @@ def _build_user_prompt(topic: str, count: int) -> str:
 # 核心函数
 # ============================================================
 
-async def generate_room_roles(
-    room_id: str,
+async def generate_characters(
     topic: str,
     count: int,
-) -> List[Character]:
-    """调用 DeepSeek API 生成角色阵容，保存到数据库并激活房间。
+) -> list[dict]:
+    """调用 DeepSeek API 生成角色阵容（纯 LLM，不涉及数据库）。
 
     Args:
-        room_id: 房间 ID
-        topic:   辩论主题
-        count:   需要生成的专家人数
+        topic: 辩论主题
+        count: 需要生成的专家人数
 
     Returns:
-        保存后的 Character 实例列表（含主持人与专家）
+        装配好的角色字典列表，每项含 id/name/title/stance/color_code/role_type/status
 
     Raises:
         RuntimeError: 缺少 API Key 或 LLM 调用失败
@@ -167,16 +165,33 @@ async def generate_room_roles(
         assembled[0]["status"] = "idle"
         logger.warning("LLM 未生成主持人角色，已指定第一位为主持人")
 
-    # ---- 4) 持久化到数据库 ----
+    return assembled
+
+
+async def generate_room_roles(
+    room_id: str,
+    topic: str,
+    count: int,
+) -> List[Character]:
+    """生成角色阵容 → 保存到数据库 → 激活房间（全流程，兼容旧调用）。
+
+    Args:
+        room_id: 房间 ID
+        topic:   辩论主题
+        count:   需要生成的专家人数
+
+    Returns:
+        保存后的 Character 实例列表（含主持人与专家）
+    """
+    assembled = await generate_characters(topic, count)
+
+    # ---- 持久化到数据库 + 激活房间 ----
     async with AsyncSessionLocal() as session:
         try:
             saved = await db_service.save_characters(
                 session, room_id=room_id, characters=assembled,
             )
-
-            # 更新 room 状态为 active
             await db_service.update_room_status(session, room_id=room_id, status="active")
-
         except Exception:
             await session.rollback()
             raise

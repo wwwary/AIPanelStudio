@@ -46,6 +46,12 @@ htmlcov/
 # Type checking
 .mypy_cache/
 
+# Database
+*.db
+
+# Claude Code
+.claude/
+
 node_modules/
 .DS_Store
 dist/
